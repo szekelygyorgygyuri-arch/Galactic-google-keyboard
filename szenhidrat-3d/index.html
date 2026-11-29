@@ -454,6 +454,49 @@ input[type="color"]::-moz-color-swatch { border: 0; border-radius: 50%; }
 .modal .row .chk-line { margin-right: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); cursor: pointer; }
 .modal .row .chk-line input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
 .modal a.btn { text-decoration: none; color: var(--ink); }
+/* útmutató (nyitóablak): görgethető tartalom, alul mindig látszó gombsor */
+.modal.guide { width: min(880px, 100%); padding: 0; gap: 0; display: flex; flex-direction: column; overflow: hidden; }
+.guide-scroll { overflow: auto; min-height: 0; padding: 20px 22px 14px; display: grid; gap: 14px; }
+.guide-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 330px); gap: 18px; align-items: start; }
+.guide-title { display: grid; gap: 8px; }
+.guide-teach {
+  border: 1px solid color-mix(in srgb, var(--dev) 45%, var(--line)); border-radius: 12px;
+  background: color-mix(in srgb, var(--dev) 8%, var(--surface)); padding: 10px 12px; display: grid; gap: 6px;
+}
+.guide-teach h3 { margin: 0; display: flex; align-items: center; gap: 7px; font: 600 13.5px var(--font-ui); color: var(--ink); }
+.guide-teach h3 svg { flex: none; color: var(--dev); }
+.modal .guide-teach p, .modal .guide-teach li { font-size: 12.5px; }
+.modal .guide-teach ul { gap: 3px; }
+.guide-teach .code {
+  font: 700 13px var(--font-mono); letter-spacing: .12em; color: var(--ink); white-space: nowrap;
+  background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px;
+}
+.modal .guide-teach .fine { font-size: 11.5px; color: var(--faint); }
+.guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
+.guide-grid section { display: grid; gap: 5px; align-content: start; }
+.guide-grid .wide { grid-column: 1 / -1; }
+.guide-grid h3 { margin: 0; display: flex; align-items: center; gap: 8px; font: 600 14px var(--font-ui); color: var(--ink); }
+.guide-grid .n {
+  flex: none; width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center;
+  background: var(--accent-soft); color: var(--accent); font: 700 11.5px/1 var(--font-ui);
+}
+.modal .guide-grid p, .modal .guide-grid li { font-size: 13px; line-height: 1.45; }
+.modal .guide-grid ul { gap: 3px; }
+.modal .guide-note { font-size: 12.5px; }
+.guide-foot { padding: 12px 22px; border-top: 1px solid var(--line); }
+@media (max-width: 720px) {
+  .guide-head, .guide-grid { grid-template-columns: minmax(0, 1fr); }
+  .guide-scroll { padding: 16px; }
+  .guide-foot { padding: 10px 16px; }
+}
+/* a grafikus kapcsolat elvesztésekor a 3D-tér helyén */
+.gl-note {
+  position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 12px;
+  padding: 24px; text-align: center; background: var(--surface);
+}
+.gl-note[hidden] { display: none; }
+.gl-note p { margin: 0; max-width: 36ch; color: var(--muted); font-size: 14px; }
+.app.print-mode .gl-note { display: none; }
 .code-input {
   width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--raised);
   font: 600 18px var(--font-mono); letter-spacing: .12em; text-transform: uppercase;
@@ -712,6 +755,7 @@ body.focus .stage-head:not(.info-open) .desc, body.focus .stage-head:not(.info-o
   .overlay-tl .legend { display: none; }
 }
 @media (max-width: 520px) {
+  .guide-btn .gb-text { display: none; }
   .tl-row { gap: 8px; }
   .scrub { order: 5; flex-basis: 100%; }
   .caption { font-size: 12.5px; }
@@ -724,7 +768,11 @@ body.focus .stage-head:not(.info-open) .desc, body.focus .stage-head:not(.info-o
 </head>
 <body>
 <header class="topbar">
-  <a class="ver" id="verLink" href="https://github.com/szekelygyorgygyuri-arch/Szenhidrat-n-zeget-bioszra/blob/main/CHANGELOG.md" target="_blank" rel="noopener">v1.8<span class="long"> · újdonságok</span></a>
+  <button type="button" class="tbtn guide-btn" id="btnGuide" title="Útmutató: mit hol találsz, és hogyan használd az oldalt" aria-label="Útmutató">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.4v.2"/></svg>
+    <span class="gb-text">Útmutató</span>
+  </button>
+  <a class="ver" id="verLink" href="https://github.com/szekelygyorgygyuri-arch/Szenhidrat-n-zeget-bioszra/blob/main/CHANGELOG.md" target="_blank" rel="noopener">v1.9<span class="long"> · újdonságok</span></a>
   <div class="layout-btns" role="group" aria-label="Panelek">
     <button type="button" class="tbtn pnl" id="tglLeft" aria-pressed="true" title="A molekulalista (bal oldali panel) megjelenítése vagy elrejtése">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg>
@@ -843,6 +891,10 @@ body.focus .stage-head:not(.info-open) .desc, body.focus .stage-head:not(.info-o
     <div class="viewport" id="viewport">
       <canvas id="canvas" aria-label="A molekula 3D modellje"></canvas>
       <div class="print-view" id="printView" aria-label="A nyomtatható (vektoros) kép előnézete"></div>
+      <div class="gl-note" id="glNote" role="status" aria-live="polite" hidden>
+        <p id="glNoteText"></p>
+        <button type="button" class="btn primary" id="glReload" hidden>Oldal újratöltése</button>
+      </div>
       <div class="labels" id="labels"></div>
       <div class="overlay-tl"><div class="legend" id="legend"></div></div>
       <div class="overlay-tr"><div class="rel" id="rel"></div></div>
@@ -851,7 +903,7 @@ body.focus .stage-head:not(.info-open) .desc, body.focus .stage-head:not(.info-o
           <button type="button" data-v="3d">3D</button>
           <button type="button" data-v="paper">2D</button>
         </div>
-        <button type="button" class="pill" id="holoQ" aria-pressed="false">
+        <button type="button" class="pill print-hide" id="holoQ" aria-pressed="false">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z" opacity=".55"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg>
           Hologram
         </button>
@@ -1070,7 +1122,7 @@ body.focus .stage-head:not(.info-open) .desc, body.focus .stage-head:not(.info-o
         <p class="hint">A papírnézet úgy mutatja a molekulát, mint a nyomtatott tankönyv: egy síkban, a nyílt láncot Fischer-projekcióban, a gyűrűt Haworth-képletben. A lap ugyanúgy forgatható és színezhető.</p>
       </section>
 
-      <section class="sec ana-hide" aria-labelledby="h-holo">
+      <section class="sec ana-hide print-hide" aria-labelledby="h-holo">
         <h3 id="h-holo">Hologram</h3>
         <label class="toggle"><input type="checkbox" id="holoOn"><span class="sw"></span><span class="tx">Hologram megjelenítése<small id="holoHint"></small></span></label>
         <div class="field">
@@ -1156,19 +1208,78 @@ body.focus .stage-head:not(.info-open) .desc, body.focus .stage-head:not(.info-o
 <div class="backdrop" id="backdrop"></div>
 
 <div class="modal-bg" id="introBg" hidden>
-  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="introTitle">
-    <h2 id="introTitle">Szénhidrát 3D</h2>
-    <p>Mono-, di- és poliszacharidok térbeli modelljei – biológia- és kémiaórához.</p>
-    <ul>
-      <li><b>Bal oldalt</b> választhatsz a 33 mono-, 24 di- és 27 poliszacharid közül; a csillaggal megjelölheted a kedvenceidet.</li>
-      <li><b>Középen</b> forgathatod a modellt. Lent lejátszhatod a gyűrűzáródást, a glikozidos kötés kialakulását vagy a lánc felépülését.</li>
-      <li><b>Jobb oldalt</b> színezheted a glikozidos OH-t, a gyűrű-O-t, a ficakot és a kamuficakot, és ki-be kapcsolhatod a H-atomokat és az OH-csoportokat.</li>
-      <li>A <b>2D (papír)</b> nézet a tankönyvi Fischer- és Haworth-képletet mutatja; a <b>hologram</b> rávetíti a másik nézetet.</li>
-      <li>Fent a <b>Tippelőben</b> gyakorolhatsz: a kijelölt molekulák közül kérdez, és kérheted, hogy a D/L-t, a gyűrűméretet és az α/β-t is meg kelljen adni.</li>
-      <li>Az <b>Analizálóban</b> egy szürke molekula minden atomját neked kell feliratozni, és megadni a formáját, a nevét és az összegképletét.</li>
-      <li>A <b>panelek</b> a felső sáv gombjaival elrejthetők, a szélük húzásával átméretezhetők; a 3D-tér sarkában van a <b>nagy nézet</b> és a teljes képernyő (digitális táblához).</li>
-    </ul>
-    <div class="row">
+  <section class="modal guide" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+    <div class="guide-scroll">
+      <div class="guide-head">
+        <div class="guide-title">
+          <h2 id="introTitle">Szénhidrát 3D – útmutató</h2>
+          <p>Mono-, di- és poliszacharidok térbeli modelljei biológia- és kémiaórához. Minden molekulát körbeforgathatsz, és megnézheted, hogyan alakul ki a gyűrűs formája.</p>
+        </div>
+        <aside class="guide-teach" aria-labelledby="teachTitle">
+          <h3 id="teachTitle">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5 12 5l10 4.5-10 4.5z"/><path d="M6 11.6V16c2.7 2.3 9.3 2.3 12 0v-4.4M22 9.5v5"/></svg>
+            Tanároknak: tanár mód
+          </h3>
+          <p>Kattints a jobb felső sarokban a <b>Redeem code</b> gombra, és írd be ezt a kódot: <b class="code">TEACH</b></p>
+          <ul>
+            <li>A Tippelőben és az Analizálóban <b>narancssárga</b> jelöli a jó választ.</li>
+            <li>Megjelenik a <b>Nyomda</b> fül a Nézegető mellett. Itt a látott molekulát képként mentheted feladatlapokhoz (vektoros SVG vagy PNG, fekete-fehérben is, feliratokkal).</li>
+          </ul>
+          <p class="fine">Kikapcsolni a Nyomda beállításainak alján lehet.</p>
+        </aside>
+      </div>
+      <div class="guide-grid">
+        <section>
+          <h3><span class="n">1</span>Válassz molekulát</h3>
+          <p>A <b>bal oldali listában</b> 33 mono-, 24 di- és 27 poliszacharid van, csoportokba rendezve. Név szerint kereshetsz is. A <b>☆ csillaggal</b> megjelölheted a kedvenceidet, a kereső melletti csillaggal pedig ezek kerülnek a lista elejére.</p>
+        </section>
+        <section>
+          <h3><span class="n">2</span>Nézd meg minden oldalról</h3>
+          <ul>
+            <li><b>Forgatás:</b> húzd egérrel vagy ujjal.</li>
+            <li><b>Nagyítás:</b> egérgörgő, telefonon két ujjal csippentés.</li>
+            <li><b>Eltolás:</b> jobb egérgomb, telefonon két ujj.</li>
+            <li>Ha egy atom fölé viszed az egeret, kiírja, melyik atom.</li>
+          </ul>
+        </section>
+        <section>
+          <h3><span class="n">3</span>Nyílt lánc és gyűrű</h3>
+          <p>A 3D-tér alatt választhatsz a <b>nyílt láncú</b> és a <b>gyűrűs</b> forma között. A <b>▶</b> gomb lejátssza, hogyan záródik a gyűrű; diszacharidnál a glikozidos kötés kialakulását, poliszacharidnál a lánc felépülését is. A csúszkával kézzel is léptetheted, a szóköz is elindítja.</p>
+        </section>
+        <section>
+          <h3><span class="n">4</span>3D és 2D</h3>
+          <p>A <b>2D (papír)</b> nézet a tankönyvi ábrát mutatja: a nyílt láncot Fischer-projekcióban, a gyűrűt Haworth-képletben. A <b>Hologram</b> áttetszően rávetíti a másik nézetet, így 2D-ben is látod a valódi térbeli alakot.</p>
+        </section>
+        <section class="wide">
+          <h3><span class="n">5</span>Beállítások (jobb oldalt)</h3>
+          <ul>
+            <li>Kiemelheted és átszínezheted a fontos részeket:
+              <b>glikozidos OH</b> (az anomer szénatom OH-ja),
+              <b>gyűrű-O</b> (a glikozidos OH melletti oxigén),
+              <b>ficak</b> (a gyűrű-O túloldalán kiálló szénág, pl. –CH₂OH),
+              <b>kamuficak</b> (ketózoknál az anomer szénatom –CH₂OH-ja) és
+              a <b>glikozidos kötés O-ja</b> (diszacharidoknál).</li>
+            <li>Ki-be kapcsolhatod a H-atomokat, a sima OH-csoportokat, a C-atomok számozását és a gyűrű síkját. Választhatsz modellt: golyó–pálcika, pálcika vagy kalotta.</li>
+            <li>Átállíthatod a formát: <b>D vagy L</b> konfiguráció, <b>piranóz</b> (6 tagú) vagy <b>furanóz</b> (5 tagú) gyűrű, <b>α vagy β</b> anomer.</li>
+            <li>A 3D-tér jobb felső sarkában látod, hogy a glikozidos OH és a ficak a gyűrű síkja fölött vagy alatt áll. A molekula neve alatt azt is, hogy redukáló-e.</li>
+          </ul>
+        </section>
+        <section>
+          <h3><span class="n">6</span>Tippelő: gyakorlás</h3>
+          <p>Fent a <b>Tippelő</b> fülre kattintva a program mutat egy molekulát, és ki kell találnod, melyik az. A bal oldali listában <b>X-szel</b> jelölöd ki, miből kérdezzen, de kérdezhet az összesből is. Beállíthatod, hogy a D/L-t, a gyűrű tagszámát és az α/β-t is meg kelljen adni. A pontszámodat a böngésző megjegyzi.</p>
+        </section>
+        <section>
+          <h3><span class="n">7</span>Analizáló: elemzés</h3>
+          <p>Az <b>Analizálóban</b> egy szürke molekulát kapsz. Kattints az atomjaira, és add meg mindegyikről, mi az: elem, sorszám, szerep. Fent add meg a formáját, a nevét és az összegképletét, majd nyomd meg a <b>Kiértékelés</b> gombot. Zöld jelzi, mi jó, piros, hogy mi nem, mellette a helyes válasszal. A listában <b>karikával</b> jelölöd ki, miből válasszon. Gyűrűs és nyílt láncú formában is kérheted. Az animáció a kiértékelés után nézhető meg.</p>
+        </section>
+        <section class="wide">
+          <h3><span class="n">8</span>Elrendezés</h3>
+          <p>A felső sáv <b>Molekulák</b> és <b>Beállítások</b> gombjával elrejtheted a paneleket, a szélük húzásával átméretezheted őket. A 3D-tér jobb alsó sarkában van a <b>Nagy nézet</b> (digitális táblához) és a teljes képernyő. Telefonon a panelek a 3D-tér fölötti Molekulák és Beállítások gombbal nyílnak.</p>
+        </section>
+      </div>
+      <p class="guide-note">Ezt az útmutatót bármikor újra megnyithatod a bal felső sarokban lévő <b>Útmutató</b> gombbal. Ha hibát találsz, a <b>Report bugs</b> gombbal jelezheted.</p>
+    </div>
+    <div class="row guide-foot">
       <label class="chk-line"><input type="checkbox" id="introHide"> Ne jelenjen meg többet ezen az eszközön</label>
       <a class="btn" href="https://github.com/szekelygyorgygyuri-arch/Szenhidrat-n-zeget-bioszra" target="_blank" rel="noopener">Teljes leírás és changelog</a>
       <button type="button" class="btn primary" id="introClose">Kezdés</button>

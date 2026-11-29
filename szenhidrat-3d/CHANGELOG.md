@@ -1,5 +1,18 @@
 # Változások (changelog)
 
+## 1.9 – 2026-11-29
+
+### Javítva
+- A Nyomdában a kép mentése után a többi módban a 3D-tér helyén egy szomorú arc jelent meg, és a 3D-nézet nem működött.
+  - Ilyenkor a böngésző elveszi az oldaltól a 3D-rajzoláshoz használt grafikus kapcsolatot (WebGL), jellemzően azért, mert a videokártya túlterhelődik.
+  - A Nyomda már nem rajzol a rejtett 3D-vászonra. Az előnézet és a mentett kép az áttetsző részekhez sem kér elemenként külön réteget, és a PNG mérete is korlátozva van.
+  - Ha a böngésző mégis elveszi a grafikus kapcsolatot, a 3D-nézet magától helyreáll; a molekula, a nézőpont és a beállítások megmaradnak. Ha ez nem sikerül, egy gombbal újratölthető az oldal.
+
+### Változott
+- A Nyomdában nincs hologram: a gombja és a beállításai sem látszanak. A többi módban megmaradt.
+- Új, részletes útmutató a nyitóablakban: minden rész és mód rövid leírása, hogy elsőre is érthető legyen. A jobb felső sarkában a tanár mód leírása van, a kóddal együtt.
+- A bal felső sarokban lévő **Útmutató** gombbal az útmutató bármikor újra megnyitható.
+
 ## 1.8 – 2026-11-27
 
 ### Új

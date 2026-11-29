@@ -106,9 +106,11 @@ megtekintéséhez.
     teljes képernyő gombja. Ez digitális táblán vagy erősen nagyított
     böngészőben is jól használható.
   - Alacsony ablakban a fejléc tömörebb, a leírás az „i” gombbal nyitható.
-- **Nyitóablak** rövid leírással (eszközönként kikapcsolható), fent
-  **Redeem code** (kódbeváltás) és **Report bugs** (hibabejelentés).
-- **Tanár mód** (kóddal kapcsolható be).
+- **Útmutató** a nyitóablakban: minden rész és mód rövid leírása kezdőknek.
+  Eszközönként kikapcsolható, és a bal felső sarokban lévő Útmutató gombbal
+  bármikor újra megnyitható. Fent **Redeem code** (kódbeváltás) és
+  **Report bugs** (hibabejelentés).
+- **Tanár mód** (a Redeem code gombbal, a `TEACH` kóddal kapcsolható be).
   - A Tippelőben és az Analizálóban narancssárga jelöli a jó választ.
   - Megjelenik a **Nyomda** a Nézegető és a Tippelő között: képek
     feladatlapokhoz.
@@ -117,7 +119,7 @@ megtekintéséhez.
       látszik (nagyítás, elforgatás, 3D vagy 2D, nyílt vagy gyűrűs forma).
     - Letölthető vagy új lapon megnyitható; kérhető nagy felbontású PNG is.
     - A molekulaválasztó és a csillagok közösek a nézegetővel, a
-      megjelenítési beállítások viszont külön vannak.
+      megjelenítési beállítások viszont külön vannak. Hologram itt nincs.
     - Saját beállítások: színes vagy fekete-fehér; teli vagy üreges atomok és
       kötések (a körvonal a belső szín sötétebb változata, vagy mindig
       fekete); feliratok (nincs, C-atomok, minden atom a H-k nélkül, minden

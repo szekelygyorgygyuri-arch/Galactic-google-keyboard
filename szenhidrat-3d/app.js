@@ -300,27 +300,51 @@ function getModels() {
 // ---------------------------------------------------------------------------
 //  Three.js jelenet
 // ---------------------------------------------------------------------------
-const canvas = $("#canvas");
+// A vászon, a rajzoló és a forgatás kezelője lecserélhető: ha a böngésző elveszi a
+// grafikus kapcsolatot, és nem adja vissza, új vászonnal indulunk újra (lásd lent).
+let canvas = $("#canvas");
 const viewport = $("#viewport");
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+function makeRenderer(cv) {
+  const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+  r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  r.outputColorSpace = THREE.SRGBColorSpace;
+  r.toneMapping = THREE.ACESFilmicToneMapping;
+  r.toneMappingExposure = 1.05;
+  cv.addEventListener("webglcontextlost", onGlLost, false);
+  cv.addEventListener("webglcontextrestored", onGlRestored, false);
+  return r;
+}
+let renderer = makeRenderer(canvas);
 const scene = new THREE.Scene();
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+/** A környezeti fény (a fényes felületek tükröződése). A grafikus kapcsolattal együtt elveszik, ezért újra kell készíteni. */
+function makeEnvironment() {
+  const pmrem = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment();
+  scene.environment = pmrem.fromScene(room, 0.04).texture;
+  room.dispose();
+  pmrem.dispose();
+}
+makeEnvironment();
 const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 400);
 scene.add(camera);
 const key = new THREE.DirectionalLight(0xffffff, 1.4);
 key.position.set(4, 6, 8);
 camera.add(key);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x3a4458, 0.35));
-const controls = new OrbitControls(camera, canvas);
-controls.enableDamping = true;
-controls.dampingFactor = 0.09;
-controls.rotateSpeed = 0.85;
-controls.autoRotateSpeed = 1.2;
+function makeControls(cv, old) {
+  const c = new OrbitControls(camera, cv);
+  c.enableDamping = true;
+  c.dampingFactor = 0.09;
+  c.rotateSpeed = 0.85;
+  c.autoRotateSpeed = 1.2;
+  if (old) {
+    c.target.copy(old.target);
+    c.autoRotate = old.autoRotate;
+    old.dispose();
+    c.update();
+  }
+  return c;
+}
+let controls = makeControls(canvas);
 const root = new THREE.Group();
 scene.add(root);
 
@@ -675,7 +699,8 @@ function renderFrame() {
   const t = st.t;
   P = model.frame(t, P && P.length === model.N * 3 ? P : undefined);
   mainLayer.update(P, t, atomVisible);
-  const holoOn = !!(S.holo && !A.on && ensureHolo() && holoModel.N === model.N);
+  // az analizálóban és a nyomdában nincs hologram
+  const holoOn = !!(S.holo && !A.on && !NY.on && ensureHolo() && holoModel.N === model.N);
   holoLayer.setVisible(holoOn);
   if (holoOn) {
     HX = holoModel.frame(t, HX && HX.length === holoModel.N * 3 ? HX : undefined);
@@ -2788,7 +2813,7 @@ function paperCaption() {
   }
   if (t < T.hop[0]) return `<span class="phase">${st.di ? 3 : 4}.</span><b>Az ${ok} és a ${a} között kötés alakul ki,</b> a C=O kettős kötés felnyílik.`;
   if (t < 0.999) return `<span class="phase">${st.di ? 4 : 5}.</span><b>A H átkerül az ${oa}-re:</b> kialakul a glikozidos OH-csoport.`;
-  return `<b>Haworth-képlet: ${nm}.</b> A gyűrű lapított sokszög a papír síkjában, a csoportok függőleges vonalakon fel vagy le állnak. Kapcsold be a hologramot a valódi térbeli alakhoz!`;
+  return `<b>Haworth-képlet: ${nm}.</b> A gyűrű lapított sokszög a papír síkjában, a csoportok függőleges vonalakon fel vagy le állnak.${NY.on ? "" : " Kapcsold be a hologramot a valódi térbeli alakhoz!"}`;
 }
 
 // Lejátszás közben minden képkockánál frissül a szöveg: csak akkor írjuk át a
@@ -2866,7 +2891,6 @@ const ndc = new THREE.Vector2();
 const tip = $("#tooltip");
 let pointerDown = false;
 let downPt = null;
-canvas.addEventListener("pointerdown", (e) => { pointerDown = true; tip.hidden = true; downPt = { x: e.clientX, y: e.clientY, t: performance.now() }; });
 window.addEventListener("pointerup", () => { pointerDown = false; });
 /** Az adott képernyőpont alatti atom sorszáma (vagy null). */
 function atomAtPoint(x, y) {
@@ -2875,8 +2899,15 @@ function atomAtPoint(x, y) {
   ray.setFromCamera(ndc, camera);
   return mainLayer.atomAt(ray);
 }
+/** A vászon eseményei (új vászonnál újra be kell kötni őket). */
+function bindCanvas(cv) {
+  cv.addEventListener("pointerdown", (e) => { pointerDown = true; tip.hidden = true; downPt = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  cv.addEventListener("pointerup", onCanvasClick);
+  cv.addEventListener("pointerleave", () => { tip.hidden = true; });
+  cv.addEventListener("pointermove", onCanvasHover);
+}
 // analizáló: egy atomra kattintva (húzás nélkül) feljön a feliratozó menü
-canvas.addEventListener("pointerup", (e) => {
+function onCanvasClick(e) {
   const d = downPt;
   downPt = null;
   if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || performance.now() - d.t > 700) return;
@@ -2903,9 +2934,8 @@ canvas.addEventListener("pointerup", (e) => {
     return;
   }
   if (anaState(i) === "need") openAnaPop(i, e.clientX, e.clientY);
-});
-canvas.addEventListener("pointerleave", () => { tip.hidden = true; });
-canvas.addEventListener("pointermove", (e) => {
+}
+function onCanvasHover(e) {
   if (pointerDown || e.pointerType === "touch") return;
   const rect = canvas.getBoundingClientRect();
   ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
@@ -2917,8 +2947,9 @@ canvas.addEventListener("pointermove", (e) => {
   const x = e.clientX - rect.left + 14, y = e.clientY - rect.top + 14;
   tip.style.left = `${Math.min(x, rect.width - tip.offsetWidth - 8)}px`;
   tip.style.top = `${Math.min(y, rect.height - tip.offsetHeight - 8)}px`;
-});
-const EL_NAME = { C: "szén", O: "oxigén", H: "hidrogén", N: "nitrogén", S: "kén" };
+}
+bindCanvas(canvas);
+const EL_NAME ={ C: "szén", O: "oxigén", H: "hidrogén", N: "nitrogén", S: "kén" };
 function atomInfo(i) {
   const m = model;
   let lab = m.lab[i];
@@ -2958,12 +2989,80 @@ function loop(now) {
     needRender = true;
   }
   if (needRender || moved || controls.autoRotate) {
-    renderer.render(scene, camera);
+    if (NY.on) {
+      // a nyomdában a vektoros kép látszik, a 3D-vászon rejtve van: nem rajzolunk rá (kíméli a videokártyát)
+      scene.updateMatrixWorld();
+    } else {
+      renderer.render(scene, camera);
+    }
     updateLabels();
-    if (NY.on) updatePrintPreview(); // a nyomdában a vektoros kép látszik
+    if (NY.on) updatePrintPreview();
     needRender = false;
   }
   requestAnimationFrame(loop);
+}
+
+// ---- a grafikus kapcsolat elvesztése ------------------------------------------------------------
+// Ritkán a böngésző elveszi az oldaltól a 3D-rajzoláshoz használt grafikus kapcsolatot (WebGL),
+// pl. ha a videokártya memóriája elfogy, vagy az illesztőprogramja újraindul. Ilyenkor a 3D-tér
+// helyén egy szomorú arc maradna. Előbb megvárjuk, hogy a böngésző visszaadja; ha nem adja,
+// új vászonnal indítjuk újra a 3D-teret. A molekula, a nézőpont és a beállítások megmaradnak.
+let glWait = 0;
+let glTries = [];
+const glLost = () => { try { return renderer.getContext().isContextLost(); } catch { return true; } };
+function glNotice(kind) {
+  const box = $("#glNote");
+  if (!box) return;
+  box.hidden = !kind;
+  if (!kind) return;
+  $("#glNoteText").textContent = kind === "fail"
+    ? "A 3D-nézetet nem sikerült helyreállítani. Töltsd újra az oldalt: a beállításaid megmaradnak."
+    : "A 3D-nézet grafikus kapcsolata megszakadt. Helyreállítás…";
+  $("#glReload").hidden = kind !== "fail";
+}
+function onGlLost(e) {
+  if (e.target !== canvas) return; // egy már lecserélt vászon
+  e.preventDefault(); // jelezzük, hogy vissza szeretnénk kapni
+  glNotice("wait");
+  armGlRebuild();
+}
+function armGlRebuild() {
+  clearTimeout(glWait);
+  // háttérbe tett oldalnál a böngésző csak a visszatéréskor adja vissza
+  if (!document.hidden) glWait = setTimeout(rebuildRenderer, 1500);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && glLost()) armGlRebuild(); });
+function onGlRestored(e) {
+  if (e.target !== canvas) return;
+  clearTimeout(glWait);
+  makeEnvironment(); // a three.js a többit maga újratölti
+  glBack();
+}
+function glBack() {
+  glNotice("");
+  resize();
+  dirty = true;
+  needRender = true;
+}
+/** Új vászon és rajzoló, ha a böngésző nem adta vissza a régit. */
+function rebuildRenderer() {
+  if (!glLost()) return;
+  const now = performance.now();
+  glTries = glTries.filter((t) => now - t < 60000);
+  if (glTries.length >= 3) { glNotice("fail"); return; } // ha újra és újra elveszik, ne pörögjön
+  glTries.push(now);
+  const old = canvas, oldRenderer = renderer;
+  const cv = old.cloneNode(false); // ugyanaz az azonosító, osztály és felirat, de új grafikus kapcsolat
+  let r;
+  try { r = makeRenderer(cv); } catch { glNotice("fail"); return; }
+  old.replaceWith(cv);
+  canvas = cv;
+  renderer = r;
+  try { oldRenderer.dispose(); } catch { /* az elveszett kapcsolaton már nincs mit felszabadítani */ }
+  controls = makeControls(cv, controls);
+  bindCanvas(cv);
+  makeEnvironment();
+  glBack();
 }
 
 // ---- görgetésvédelem ---------------------------------------------------------------
@@ -3035,6 +3134,13 @@ function bindModals() {
   $("#introHide").addEventListener("change", (e) => { SH.introHidden = e.target.checked; save(); });
   $("#introClose").addEventListener("click", closeIntro);
   $("#introBg").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeIntro(); });
+  // az útmutató bármikor újra megnyitható (bal fent)
+  $("#btnGuide").addEventListener("click", () => {
+    $("#introClose").textContent = "Bezárás";
+    $("#introBg .guide-scroll").scrollTop = 0;
+    showModal("#introBg", $("#introClose"));
+  });
+  $("#glReload").addEventListener("click", () => location.reload());
   $("#btnRedeem").addEventListener("click", () => {
     $("#codeInput").value = "";
     setCodeMsg("");
@@ -3150,7 +3256,10 @@ function layerPrims(layer, proj, out, atoms) {
 }
 function primSVG(q) {
   const P = SH.print, hollow = P.fill === "hollow";
-  const op = q.a < 0.995 ? ` opacity="${svgNum(q.a)}"` : "";
+  // Az áttetszőséget a kitöltésre és a vonalra külön adjuk meg (fill-/stroke-opacity). Az elemenkénti
+  // „opacity” minden elemhez külön réteget kér a megjelenítőtől: sok elemnél ez túlterheli a videokártyát.
+  const a = q.a < 0.995 ? svgNum(q.a) : "";
+  const fo = a && ` fill-opacity="${a}"`, so = a && ` stroke-opacity="${a}"`;
   const dark = (c) => (P.blackOutline ? "#000000" : svgColor(c[0], c[1], c[2], 0.35));
   // a nagyon világos (pl. fehér H) elem teli módban is kap egy vékony szegélyt, hogy fehér lapon is látsszon
   const light = 0.2126 * q.c[0] + 0.7152 * q.c[1] + 0.0722 * q.c[2] > 0.6;
@@ -3158,22 +3267,22 @@ function primSVG(q) {
     const fill = svgColor(...q.c);
     if (!hollow && light) {
       const sw = Math.max(0.6, q.r * 0.07);
-      return `<circle cx="${svgNum(q.x)}" cy="${svgNum(q.y)}" r="${svgNum(Math.max(0.3, q.r - sw / 2))}" fill="${fill}" stroke="${svgColor(q.c[0], q.c[1], q.c[2], 0.55)}" stroke-width="${svgNum(sw)}"${op}/>`;
+      return `<circle cx="${svgNum(q.x)}" cy="${svgNum(q.y)}" r="${svgNum(Math.max(0.3, q.r - sw / 2))}" fill="${fill}" stroke="${svgColor(q.c[0], q.c[1], q.c[2], 0.55)}" stroke-width="${svgNum(sw)}"${fo}${so}/>`;
     }
-    if (!hollow) return `<circle cx="${svgNum(q.x)}" cy="${svgNum(q.y)}" r="${svgNum(q.r)}" fill="${fill}"${op}/>`;
+    if (!hollow) return `<circle cx="${svgNum(q.x)}" cy="${svgNum(q.y)}" r="${svgNum(q.r)}" fill="${fill}"${fo}/>`;
     // üreges: a belső rész a megadott szín, a körvonal ennek sötétebb változata (vagy fekete)
     const sw = Math.max(0.8, q.r * 0.16);
-    return `<circle cx="${svgNum(q.x)}" cy="${svgNum(q.y)}" r="${svgNum(Math.max(0.3, q.r - sw / 2))}" fill="${fill}" stroke="${dark(q.c)}" stroke-width="${svgNum(sw)}"${op}/>`;
+    return `<circle cx="${svgNum(q.x)}" cy="${svgNum(q.y)}" r="${svgNum(Math.max(0.3, q.r - sw / 2))}" fill="${fill}" stroke="${dark(q.c)}" stroke-width="${svgNum(sw)}"${fo}${so}/>`;
   }
   if (q.k === "b") {
     const col = svgColor(...q.c), xy = `x1="${svgNum(q.x1)}" y1="${svgNum(q.y1)}" x2="${svgNum(q.x2)}" y2="${svgNum(q.y2)}"`;
     if (!hollow && light) {
       const ow = Math.max(0.5, q.w * 0.12);
-      return `<g${op}><line ${xy} stroke="${svgColor(q.c[0], q.c[1], q.c[2], 0.55)}" stroke-width="${svgNum(q.w)}"/><line ${xy} stroke="${col}" stroke-width="${svgNum(Math.max(0.4, q.w - 2 * ow))}"/></g>`;
+      return `<line ${xy} stroke="${svgColor(q.c[0], q.c[1], q.c[2], 0.55)}" stroke-width="${svgNum(q.w)}"${so}/><line ${xy} stroke="${col}" stroke-width="${svgNum(Math.max(0.4, q.w - 2 * ow))}"${so}/>`;
     }
-    if (!hollow) return `<line ${xy} stroke="${col}" stroke-width="${svgNum(q.w)}"${op}/>`;
+    if (!hollow) return `<line ${xy} stroke="${col}" stroke-width="${svgNum(q.w)}"${so}/>`;
     const ow = Math.max(0.7, q.w * 0.2);
-    return `<g${op}><line ${xy} stroke="${dark(q.c)}" stroke-width="${svgNum(q.w)}"/><line ${xy} stroke="${col}" stroke-width="${svgNum(Math.max(0.4, q.w - 2 * ow))}"/></g>`;
+    return `<line ${xy} stroke="${dark(q.c)}" stroke-width="${svgNum(q.w)}"${so}/><line ${xy} stroke="${col}" stroke-width="${svgNum(Math.max(0.4, q.w - 2 * ow))}"${so}/>`;
   }
   const pts = q.pts.map((p) => `${svgNum(p[0])},${svgNum(p[1])}`).join(" ");
   return `<polygon points="${pts}" fill="${svgColor(...q.c)}" fill-opacity="${svgNum(q.a)}"/>`;
@@ -3220,11 +3329,9 @@ function printLabels(atoms) {
 /** A látott kép vektorosan (SVG). Előnézetben nem vág körbe, csak keretet rajzol a vágás helyére. */
 function buildSVG(preview = false) {
   const proj = makeProjector(), { W, H } = proj, P = SH.print;
-  const main = [], holo = [], atoms = new Map();
-  layerPrims(mainLayer, proj, main, atoms);
-  if (S.holo && !A.on && holoLayer.group.visible) layerPrims(holoLayer, proj, holo, null);
+  const main = [], atoms = new Map();
+  layerPrims(mainLayer, proj, main, atoms); // a nyomdában nincs hologram
   main.sort((a, b) => b.d - a.d);
-  holo.sort((a, b) => b.d - a.d);
   const fs = Math.max(10, Math.min(16, Math.round(Math.min(W, H) / 48)));
   const title = st.rec ? `${st.rec.name} – ${stateName()}` : "Szénhidrát 3D";
   const labs = printLabels(atoms);
@@ -3233,7 +3340,7 @@ function buildSVG(preview = false) {
   if (P.crop) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     const grow = (ax, ay, bx = ax, by = ay) => { x0 = Math.min(x0, ax); y0 = Math.min(y0, ay); x1 = Math.max(x1, bx); y1 = Math.max(y1, by); };
-    for (const q of [...main, ...holo]) {
+    for (const q of main) {
       if (q.k === "a") grow(q.x - q.r, q.y - q.r, q.x + q.r, q.y + q.r);
       else if (q.k === "b") { grow(q.x1 - q.w / 2, q.y1 - q.w / 2, q.x1 + q.w / 2, q.y1 + q.w / 2); grow(q.x2 - q.w / 2, q.y2 - q.w / 2, q.x2 + q.w / 2, q.y2 + q.w / 2); }
       else for (const p of q.pts) grow(p[0], p[1]);
@@ -3253,7 +3360,6 @@ function buildSVG(preview = false) {
   const parts = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vx} ${vy} ${vw} ${vh}" width="${vw}" height="${vh}">`, `<title>${svgEsc(title)}</title>`];
   if (P.bg !== "transparent") parts.push(`<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="#ffffff"/>`);
   parts.push(`<g stroke-linecap="butt">${main.map(primSVG).join("")}</g>`);
-  if (holo.length) parts.push(`<g stroke-linecap="butt">${holo.map(primSVG).join("")}</g>`);
   if (labs.length) {
     parts.push(`<g font-family="Arial, Helvetica, sans-serif" font-size="${fs}" fill="#111111" stroke="#ffffff" stroke-width="${svgNum(fs / 4)}" stroke-linejoin="round" paint-order="stroke">`);
     for (const { q, text, link } of labs) {
@@ -3336,18 +3442,22 @@ function exportSVG(how) {
 }
 /** PNG is (nagy felbontásban), ha a szövegszerkesztő nem kezeli az SVG-t (pl. Google Dokumentumok). */
 function exportPNG() {
-  const svg = buildSVG(), k = 3;
+  const svg = buildSVG();
   const vb = /viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/.exec(svg);
   const W = vb ? +vb[3] : viewport.clientWidth, H = vb ? +vb[4] : viewport.clientHeight;
+  // háromszoros felbontás, de legfeljebb 4096 képpont oldalanként és kb. 16 millió összesen
+  // (a nagyon nagy kép sok videomemóriát kérne)
+  const k = Math.max(1, Math.min(3, 4096 / Math.max(W, H), Math.sqrt(16e6 / Math.max(1, W * H))));
   const img = new Image();
   const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
   img.onload = () => {
     const c = document.createElement("canvas");
-    c.width = W * k;
-    c.height = H * k;
-    c.getContext("2d").drawImage(img, 0, 0, W * k, H * k);
+    c.width = Math.round(W * k);
+    c.height = Math.round(H * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
     URL.revokeObjectURL(url);
     c.toBlob((blob) => {
+      c.width = c.height = 0; // a vászon memóriáját azonnal visszaadjuk
       if (!blob) { setPrintMsg("A PNG nem készült el."); return; }
       saveFile(blob, printFileName("png"));
     }, "image/png");
